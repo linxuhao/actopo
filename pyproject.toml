@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "actopo"
+version = "0.1.0"
+description = "Activation Topology — reproducible persistent-homology measurement of LLM activation manifolds"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Lin Xuhao" }]
+keywords = ["topological-data-analysis", "persistent-homology", "llm", "interpretability", "betti-numbers"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+# Core deps are CPU-only so the topology layer + golden tests run anywhere.
+dependencies = [
+    "numpy>=1.23",
+    "scikit-learn>=1.1",
+    "ripser>=0.6.4",
+    "persim>=0.3.1",
+]
+
+[project.optional-dependencies]
+# Model loading / activation extraction (the GPU stage).
+extract = ["torch>=2.0", "transformers>=4.40", "datasets>=2.14", "tqdm>=4.65"]
+# Alternative persistent-homology backends.
+gudhi = ["gudhi>=3.8"]
+gpu-ripser = ["ripserplusplus>=1.1.2"]
+dev = ["pytest>=7", "pytest-cov", "ruff"]
+all = ["actopo[extract,gudhi,dev]"]
+
+[project.scripts]
+actopo = "actopo.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/linxuhao/actopo"
+Repository = "https://github.com/linxuhao/actopo"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/actopo"]
+# Ship the bundled example fixtures (npy/json) inside the wheel.
+artifacts = ["src/actopo/data/*.npy", "src/actopo/data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "golden: regression tests that reproduce published paper numbers",
+    "gpu: tests that require a GPU + torch",
+    "integration: end-to-end tests that load real (tiny) models; need actopo[extract]",
+]
